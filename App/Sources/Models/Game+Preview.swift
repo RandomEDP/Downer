@@ -10,7 +10,19 @@ extension Game {
             Player(name: "Alex", teamID: teams[1].id),
             Player(name: "Jo", teamID: teams[1].id),
         ]
-        let holes = Hole.defaultCourse()
+        // A walk around Soho, London. The last two pubs are typed in, so they have no pin.
+        let pins: [(String, Double, Double)] = [
+            ("The Crown", 51.5136, -0.1300), ("The Dog and Duck", 51.5143, -0.1318),
+            ("The Coach and Horses", 51.5130, -0.1313), ("The French House", 51.5126, -0.1322),
+            ("The Blue Posts", 51.5122, -0.1365), ("The Lyric", 51.5113, -0.1345),
+            ("The Champion", 51.5160, -0.1357),
+        ]
+        var holes = Hole.defaultCourse()
+        for (index, pin) in pins.enumerated() where holes.indices.contains(index) {
+            holes[index].pubName = pin.0
+            holes[index].latitude = pin.1
+            holes[index].longitude = pin.2
+        }
         let penalties = PenaltyRule.defaultRules()
         var game = Game(
             code: "PUB123", name: "Ethan's birthday", organiserToken: UUID(),

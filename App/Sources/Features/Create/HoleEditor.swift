@@ -7,6 +7,7 @@ struct HoleEditor: View {
     let number: Int
 
     @State private var search = PubSearch()
+    @State private var isLocating = false
     @FocusState private var searchFocused: Bool
 
     var body: some View {
@@ -37,13 +38,13 @@ struct HoleEditor: View {
             }
 
             Section {
-                TextField("Pub name", text: $hole.pubName)
+                TextField("Pub name", text: pubName)
                 TextField("Address (optional)", text: $hole.address, axis: .vertical)
                     .textContentType(.fullStreetAddress)
             } header: {
                 Text("Pub")
             } footer: {
-                Text("Can't find it? Just type the name.")
+                PinFooter(hasLocation: hole.hasLocation, isLocating: isLocating)
             }
 
             Section {
@@ -60,11 +61,50 @@ struct HoleEditor: View {
         .onAppear { search.start() }
     }
 
+    /// Typing a different name means it's no longer the pub that was pinned.
+    private var pubName: Binding<String> {
+        Binding {
+            hole.pubName
+        } set: { name in
+            guard name != hole.pubName else { return }
+            hole.pubName = name
+            hole.latitude = nil
+            hole.longitude = nil
+        }
+    }
+
     private func choose(_ suggestion: PubSuggestion) {
         hole.pubName = suggestion.title
         hole.address = suggestion.subtitle
+        hole.latitude = nil
+        hole.longitude = nil
         search.query = ""
         searchFocused = false
+        isLocating = true
+        Task {
+            let location = await search.locate(suggestion)
+            isLocating = false
+            // Skip if the name was changed while the lookup ran.
+            guard let location, hole.pubName == suggestion.title else { return }
+            hole.latitude = location.latitude
+            hole.longitude = location.longitude
+        }
+    }
+}
+
+/// Says whether the pub will be pinned on the route map or found in Apple Maps by name.
+private struct PinFooter: View {
+    let hasLocation: Bool
+    let isLocating: Bool
+
+    var body: some View {
+        if isLocating {
+            Label("Finding it on the map…", systemImage: "mappin.and.ellipse")
+        } else if hasLocation {
+            Label("Pinned on the route map.", systemImage: "mappin.circle.fill")
+        } else {
+            Text("Can't find it? Just type the name. It won't have a pin, and Apple Maps will search for it by name.")
+        }
     }
 }
 
