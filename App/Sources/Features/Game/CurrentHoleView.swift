@@ -1,3 +1,4 @@
+import MapKit
 import SwiftUI
 
 /// The live view: where the group is now, who has scored, and what's next.
@@ -14,9 +15,10 @@ struct CurrentHoleView: View {
             if let hole = game.currentHole {
                 Section {
                     HoleHeader(hole: hole, number: game.currentHoleIndex + 1, of: game.holes.count)
+                    OpenInMapsButton(hole: hole, near: game.routeCenter)
                 }
             }
-            NextPubSection(next: game.nextHole)
+            NextPubSection(next: game.nextHole, near: game.routeCenter)
         } secondary: {
             if let hole = game.currentHole {
                 Section {
@@ -90,6 +92,7 @@ struct ScoreTarget: Identifiable, Hashable {
 
 private struct NextPubSection: View {
     let next: Hole?
+    let near: CLLocationCoordinate2D?
 
     var body: some View {
         Section("Next pub") {
@@ -104,7 +107,7 @@ private struct NextPubSection: View {
                         .foregroundStyle(.secondary)
                 }
                 .accessibilityElement(children: .combine)
-                DirectionsLink(hole: next)
+                OpenInMapsButton(hole: next, near: near)
             } else {
                 Text("This is the last hole.").foregroundStyle(.secondary)
             }
@@ -138,33 +141,12 @@ private struct HoleHeader: View {
         }
         .padding(.vertical, 8)
         .accessibilityElement(children: .combine)
-        DirectionsLink(hole: hole)
     }
 
     @ViewBuilder
     private var drinkAndPar: some View {
         Label(hole.drink, systemImage: "mug.fill")
         Label("Par \(hole.par)", systemImage: "flag.fill")
-    }
-}
-
-/// Opens Apple Maps at the pub.
-struct DirectionsLink: View {
-    let hole: Hole
-
-    var body: some View {
-        if let url {
-            Link(destination: url) {
-                Label("Directions", systemImage: "map")
-            }
-        }
-    }
-
-    private var url: URL? {
-        var components = URLComponents(string: "https://maps.apple.com/")
-        let query = [hole.pubName, hole.address].filter { !$0.isEmpty }.joined(separator: ", ")
-        components?.queryItems = [URLQueryItem(name: "q", value: query)]
-        return components?.url
     }
 }
 

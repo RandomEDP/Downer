@@ -16,8 +16,25 @@ struct Hole: Identifiable, Codable, Hashable, Sendable {
     var address: String = ""
     var drink: String
     var par: Int
+    /// Where the pub is, set when it was picked from Apple Maps. Pubs typed in by name have none.
+    var latitude: Double?
+    var longitude: Double?
 
     static let parRange = 1...30
+
+    var hasLocation: Bool { latitude != nil && longitude != nil }
+
+    /// Drops a half-set or out-of-range location so a bad pin never reaches the map.
+    mutating func validateLocation() {
+        if let latitude, let longitude, (-90...90).contains(latitude), (-180...180).contains(longitude) { return }
+        latitude = nil
+        longitude = nil
+    }
+}
+
+/// Where a hole sits in the round, for marking the route.
+enum HoleStage: Sendable {
+    case done, current, upcoming
 }
 
 /// A rule break that adds strokes, e.g. "Toilet break +2".
@@ -94,6 +111,14 @@ struct Game: Identifiable, Codable, Hashable, Sendable {
 
     func score(player: Player.ID, hole: Hole.ID) -> Score? {
         scores.first { $0.playerID == player && $0.holeID == hole }
+    }
+
+    func stage(ofHoleAt index: Int) -> HoleStage {
+        switch status {
+        case .lobby: .upcoming
+        case .finished: .done
+        case .live: index < currentHoleIndex ? .done : index == currentHoleIndex ? .current : .upcoming
+        }
     }
 
     /// Holes that can be scored: every hole reached so far while live, none otherwise.

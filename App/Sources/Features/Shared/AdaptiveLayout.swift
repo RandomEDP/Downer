@@ -31,6 +31,39 @@ struct SplitSections<Primary: View, Secondary: View>: View {
     }
 }
 
+/// Two peer regions that aren't both lists, such as a map beside a list. Stacked on a portrait
+/// iPhone (and iPhone Duo folded); side by side with regular width (iPhone Duo inner display) or
+/// compact height (landscape), so the divider lands over the fold when the device is open.
+///
+/// Uses `AnyLayout` so both regions keep their identity, and state such as the map camera, when
+/// the device folds or rotates. Same `ArrangementView` note as `SplitSections`.
+struct SplitRegions<Primary: View, Secondary: View>: View {
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    @Environment(\.displayScale) private var displayScale
+
+    @ViewBuilder let primary: Primary
+    @ViewBuilder let secondary: Secondary
+
+    var body: some View {
+        let sideBySide = horizontalSizeClass == .regular || verticalSizeClass == .compact
+        let layout = sideBySide ? AnyLayout(HStackLayout(spacing: 0)) : AnyLayout(VStackLayout(spacing: 0))
+        let hairline = 1 / displayScale
+        layout {
+            primary
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilitySortPriority(2)
+            Rectangle()
+                .fill(.separator)
+                .frame(width: sideBySide ? hairline : nil, height: sideBySide ? nil : hairline)
+                .accessibilityHidden(true)
+            secondary
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .accessibilitySortPriority(1)
+        }
+    }
+}
+
 /// Rows that put a label and a value side by side, stacking them at accessibility text sizes so
 /// nothing truncates.
 struct AdaptiveRow<Leading: View, Trailing: View>: View {

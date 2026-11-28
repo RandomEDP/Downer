@@ -8,6 +8,11 @@ struct PubSuggestion: Identifiable, Hashable, Sendable {
     var id: String { title + "\n" + subtitle }
 }
 
+struct PubLocation: Hashable, Sendable {
+    let latitude: Double
+    let longitude: Double
+}
+
 /// Type-ahead search for pubs and bars near the user, using Apple Maps.
 @MainActor
 @Observable
@@ -41,6 +46,20 @@ final class PubSearch: NSObject {
     /// Shows the system prompt. Call only from the user's tap on the in-context explanation.
     func requestLocationAccess() {
         locationManager.requestWhenInUseAuthorization()
+    }
+
+    /// Looks up where a picked suggestion is, so the pub can be pinned on the route map.
+    func locate(_ suggestion: PubSuggestion) async -> PubLocation? {
+        let request = MKLocalSearch.Request()
+        request.naturalLanguageQuery = [suggestion.title, suggestion.subtitle]
+            .filter { !$0.isEmpty }
+            .joined(separator: ", ")
+        request.resultTypes = .pointOfInterest
+        request.region = completer.region
+        guard let response = try? await MKLocalSearch(request: request).start(),
+              let coordinate = response.mapItems.first?.placemark.coordinate,
+              CLLocationCoordinate2DIsValid(coordinate) else { return nil }
+        return PubLocation(latitude: coordinate.latitude, longitude: coordinate.longitude)
     }
 
     private func updateAccess(_ status: CLAuthorizationStatus) {

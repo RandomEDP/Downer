@@ -19,6 +19,12 @@ struct GameView: View {
                     .toolbar { gameMenu }
                 }
             }
+            Tab("Map", systemImage: "map") {
+                NavigationStack {
+                    PubMapView(game: game)
+                        .toolbar { gameMenu }
+                }
+            }
             Tab("Leaderboard", systemImage: "trophy") {
                 NavigationStack {
                     LeaderboardView(game: game)

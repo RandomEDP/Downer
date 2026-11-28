@@ -65,6 +65,7 @@ enum GameRules {
             hole.address = hole.address.trimmed
             hole.drink = hole.drink.trimmed
             hole.par = hole.par.clamped(to: Hole.parRange)
+            hole.validateLocation()
             return hole
         }
         guard holes.allSatisfy({ !$0.pubName.isEmpty }) else {
